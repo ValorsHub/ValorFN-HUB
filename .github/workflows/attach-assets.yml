@@ -44,7 +44,7 @@ jobs:
         working-directory: source
         shell: pwsh
         run: |
-          & npx electron-builder --win portable --config.directories.output=build-release 2>&1 | Tee-Object -FilePath package.log
+          & npx electron-builder --win portable --config.directories.output=build-release --publish never 2>&1 | Tee-Object -FilePath package.log
           $code = $LASTEXITCODE
           if ($code -ne 0) {
             Get-Content package.log -Tail 200 | Set-Content issue.md
