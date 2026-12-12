@@ -11,21 +11,24 @@ and its tag. Users always get the current build from the latest link.
 ## Publish a new build
 
 1. Set the new version in `package.json`.
-2. Run the checks and the build:
+2. Run the checks and the build on this PC:
 
    ```bash
    npm run build
-   npx electron-builder --win portable --config.directories.output=build-release
+   npx electron-builder --win portable --config.directories.output=build-release --publish never
    ```
 
-3. Copy the new file from `build-release/` to `release/` on this PC.
+3. Make a source zip of the project. Leave out `node_modules`, `dist`,
+   `release`, `build-release`, `.env` and `.git`. The zip must contain
+   `package.json` at its root.
 4. Create a GitHub release with a tag such as `v1.4.1`.
-5. Upload `ValorFN-HUB-<version>.exe` to the release. Upload the source zip too
-   when you want to publish one.
+5. Attach the source zip to the release. Its name must end in `-source.zip`.
 6. Publish the release.
 
-The cleanup workflow runs after publishing and removes the older releases. The
-new release stays as the latest download.
+The `attach-assets.yml` workflow then downloads the source zip, checks that its
+`package.json` version matches the tag, builds the portable exe and attaches the
+exe and the source zip to the release. The cleanup workflow removes older
+releases and tags.
 
 ## Keys
 

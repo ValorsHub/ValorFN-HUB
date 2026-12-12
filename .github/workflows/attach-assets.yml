@@ -25,11 +25,11 @@ jobs:
         shell: pwsh
         run: |
           gh release download $env:TAG --pattern "*source.zip" --dir . --repo "${{ github.repository }}"
-          if (-not (Get-ChildItem -Filter "*source.zip")) {
-            gh release download "v1.4.0" --pattern "*source.zip" --dir . --repo "${{ github.repository }}"
-          }
           $zip = Get-ChildItem -Filter "*source.zip" | Select-Object -First 1
+          if (-not $zip) { throw "No source zip found on release $env:TAG" }
           Expand-Archive -Path $zip.FullName -DestinationPath source -Force
+          $version = (Get-Content source/package.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne $env:TAG) { throw "Source version v$version does not match tag $env:TAG" }
           Get-ChildItem source | Select-Object Name, Length
 
       - name: Install dependencies
@@ -55,4 +55,7 @@ jobs:
       - name: Attach the exe and source to the release
         shell: pwsh
         run: |
-          gh release upload $env:TAG "source/build-release/ValorFN-HUB-1.4.0.exe" "ValorFN-HUB-1.4.0-source.zip" --clobber --repo "${{ github.repository }}"
+          $version = (Get-Content source/package.json -Raw | ConvertFrom-Json).version
+          $exe = "source/build-release/ValorFN-HUB-$version.exe"
+          $zip = Get-ChildItem -Filter "*source.zip" | Select-Object -First 1
+          gh release upload $env:TAG $exe $zip.FullName --clobber --repo "${{ github.repository }}"
