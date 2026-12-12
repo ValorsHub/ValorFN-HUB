@@ -41,7 +41,13 @@ jobs:
 
       - name: Package the portable exe
         working-directory: source
-        run: npx electron-builder --win portable --config.directories.output=build-release
+        shell: pwsh
+        run: |
+          npx electron-builder --win portable --config.directories.output=build-release
+          if ($LASTEXITCODE -ne 0) {
+            Start-Sleep -Seconds 15
+            npx electron-builder --win portable --config.directories.output=build-release
+          }
 
       - name: Attach the exe and source to the release
         shell: pwsh
