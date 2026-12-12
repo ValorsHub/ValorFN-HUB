@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   build:
@@ -43,10 +44,12 @@ jobs:
         working-directory: source
         shell: pwsh
         run: |
-          npx electron-builder --win portable --config.directories.output=build-release
-          if ($LASTEXITCODE -ne 0) {
-            Start-Sleep -Seconds 15
-            npx electron-builder --win portable --config.directories.output=build-release
+          & npx electron-builder --win portable --config.directories.output=build-release 2>&1 | Tee-Object -FilePath package.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Get-Content package.log -Tail 200 | Set-Content issue.md
+            gh issue create --title "Packaging failure (run $env:GITHUB_RUN_ID)" --body-file issue.md --repo "${{ github.repository }}"
+            exit $code
           }
 
       - name: Attach the exe and source to the release
