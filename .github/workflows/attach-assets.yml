@@ -1,4 +1,5 @@
 name: Build and attach release downloads
+# The source archive is rebuilt by the maintainer before each release.
 
 on:
   release:
