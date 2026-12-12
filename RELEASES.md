@@ -20,7 +20,8 @@ and its tag. Users always get the current build from the latest link.
 
 3. Make a source zip of the project. Leave out `node_modules`, `dist`,
    `release`, `build-release`, `.env` and `.git`. The zip must contain
-   `package.json` at its root.
+   `package.json` at its root. The source zip is the full source; the
+   repository holds the release workflows and docs.
 4. Create a GitHub release with a tag such as `v1.4.1`.
 5. Attach the source zip to the release. Its name must end in `-source.zip`.
 6. Publish the release.

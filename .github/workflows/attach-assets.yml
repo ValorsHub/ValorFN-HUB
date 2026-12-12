@@ -5,10 +5,14 @@ name: Build and attach release downloads
 on:
   release:
     types: [published]
-  push:
-    paths:
-      - '.github/workflows/attach-assets.yml'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build
+        required: true
+      source_url:
+        description: Optional source zip URL for a one-time rebuild
+        required: false
 
 permissions:
   contents: write
@@ -19,17 +23,25 @@ jobs:
     runs-on: windows-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.event.release.tag_name || 'v1.4.0' }}
+      TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+      SOURCE_URL: ${{ github.event.inputs.source_url }}
     steps:
       - name: Download the source zip from the release
         shell: pwsh
         run: |
-          gh release download $env:TAG --pattern "*source.zip" --dir . --repo "${{ github.repository }}"
+          if (-not $env:TAG) { throw "No release tag. Enter a tag when you run this workflow." }
+          if ($env:SOURCE_URL) {
+            Invoke-WebRequest -Uri $env:SOURCE_URL -OutFile "source.zip"
+          } else {
+            gh release download $env:TAG --pattern "*source.zip" --dir . --repo "${{ github.repository }}"
+          }
           $zip = Get-ChildItem -Filter "*source.zip" | Select-Object -First 1
           if (-not $zip) { throw "No source zip found on release $env:TAG" }
           Expand-Archive -Path $zip.FullName -DestinationPath source -Force
           $version = (Get-Content source/package.json -Raw | ConvertFrom-Json).version
           if ("v$version" -ne $env:TAG) { throw "Source version v$version does not match tag $env:TAG" }
+          $targetZip = "ValorFN-HUB-$version-source.zip"
+          if ($zip.Name -ne $targetZip) { Move-Item $zip.FullName $targetZip -Force }
           Get-ChildItem source | Select-Object Name, Length
 
       - name: Install dependencies

@@ -16,7 +16,7 @@ Friends and chat · Leaderboard · Compare · Tools · Battle Royale map
 1. Open the [latest release](https://github.com/ValorsHub/ValorFN-HUB/releases/latest).
 2. Download `ValorFN-HUB-1.4.0.exe`.
 3. Put the exe in its own folder and double-click it. No install is needed.
-4. Add a `.env` file next to the exe (see below) before the first launch.
+4. Add a `.env` file next to the exe (see below), or paste the keys in Settings → APIs & keys after launch.
 
 The app runs on Windows 10 and Windows 11, 64-bit.
 
@@ -25,7 +25,8 @@ The app runs on Windows 10 and Windows 11, 64-bit.
 ValorFN HUB uses two free developer keys. The app reads them only in its
 Electron main process. Keys never go into the page, the exe or this repo.
 
-Create `.env` next to `ValorFN-HUB-1.4.0.exe`:
+Create `.env` next to `ValorFN-HUB-1.4.0.exe`, or paste them in Settings →
+APIs & keys. The app saves them to `%APPDATA%/ValorFN HUB/.env`:
 
 ```env
 ITEMSHOP_API_KEY=your_itemshop_gg_key
@@ -61,7 +62,8 @@ Settings → **APIs & keys** shows whether each key is ready.
 
 ## Cloud chat
 
-The app connects to a Supabase project. The tables must be created once:
+The app connects to a Supabase project and the tables are ready. If they are
+missing, create them once:
 
 1. Open **Settings → Cloud & chat**.
 2. Click **Copy setup SQL**.
@@ -69,9 +71,12 @@ The app connects to a Supabase project. The tables must be created once:
 4. Return to the app and click **Re-check**.
 5. Create an account, then add friends by username.
 
-The SQL is in the app and in the project's `supabase/schema.sql` file.
+The SQL is in the app and in the `supabase/schema.sql` file inside the source zip.
 
 ## Build
+
+The full source is in the `-source.zip` asset on the latest release. Download
+and extract it, then run:
 
 ```bash
 npm install
