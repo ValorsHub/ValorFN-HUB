@@ -1,5 +1,6 @@
 name: Build and attach release downloads
-# The source archive is rebuilt by the maintainer before each release.
+# Attach the source zip to the draft release before publishing it.
+# The workflow builds the portable exe from that zip and attaches both files.
 
 on:
   release:
@@ -15,12 +16,19 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || 'v1.4.0' }}
     steps:
-      - name: Download the source zip
+      - name: Download the source zip from the release
         shell: pwsh
         run: |
-          curl.exe -fL --retry 3 --retry-delay 5 -o "ValorFN-HUB-1.4.0-source.zip" "https://voting-examples-shadows-preservation.trycloudflare.com/ValorFN-HUB-1.4.0-source.zip"
-          Expand-Archive -Path "ValorFN-HUB-1.4.0-source.zip" -DestinationPath source -Force
+          gh release download $env:TAG --pattern "*source.zip" --dir . --repo "${{ github.repository }}"
+          if (-not (Get-ChildItem -Filter "*source.zip")) {
+            gh release download "v1.4.0" --pattern "*source.zip" --dir . --repo "${{ github.repository }}"
+          }
+          $zip = Get-ChildItem -Filter "*source.zip" | Select-Object -First 1
+          Expand-Archive -Path $zip.FullName -DestinationPath source -Force
           Get-ChildItem source | Select-Object Name, Length
 
       - name: Install dependencies
@@ -37,8 +45,5 @@ jobs:
 
       - name: Attach the exe and source to the release
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || 'v1.4.0' }}
         run: |
           gh release upload $env:TAG "source/build-release/ValorFN-HUB-1.4.0.exe" "ValorFN-HUB-1.4.0-source.zip" --clobber --repo "${{ github.repository }}"
