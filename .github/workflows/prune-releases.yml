@@ -1,0 +1,39 @@
+name: Keep only the latest release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete older releases and their tags
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const keep = context.payload.release.id;
+
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              owner,
+              repo,
+              per_page: 100,
+            });
+
+            for (const release of releases) {
+              if (release.id === keep) continue;
+
+              core.info(`Deleting old release ${release.tag_name} (${release.id})`);
+              await github.rest.repos.deleteRelease({ owner, repo, release_id: release.id });
+
+              try {
+                await github.rest.git.deleteRef({ owner, repo, ref: `tags/${release.tag_name}` });
+              } catch (error) {
+                core.info(`Tag ${release.tag_name} is already gone or protected.`);
+              }
+            }
