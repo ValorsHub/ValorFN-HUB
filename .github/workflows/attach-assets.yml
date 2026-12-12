@@ -1,27 +1,43 @@
-name: Attach release downloads
+name: Build and attach release downloads
 
 on:
   release:
     types: [published]
+  push:
+    paths:
+      - '.github/workflows/attach-assets.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  attach:
-    runs-on: ubuntu-latest
+  build:
+    runs-on: windows-latest
     steps:
-      - name: Download the tested build and source
+      - name: Download the source zip
+        shell: pwsh
         run: |
-          curl -fL --retry 3 --retry-delay 5 -o ValorFN-HUB-1.4.0-portable.zip "https://files.catbox.moe/wr6eww.zip"
-          curl -fL --retry 3 --retry-delay 5 -o ValorFN-HUB-1.4.0-source.zip "https://files.catbox.moe/ngtxog.zip"
-          unzip -o ValorFN-HUB-1.4.0-portable.zip
-          test -f "ValorFN-HUB-1.4.0.exe"
-          test -f "ValorFN-HUB-1.4.0-source.zip"
+          curl.exe -fL --retry 3 --retry-delay 5 -o "ValorFN-HUB-1.4.0-source.zip" "https://files.catbox.moe/ngtxog.zip"
+          Expand-Archive -Path "ValorFN-HUB-1.4.0-source.zip" -DestinationPath source -Force
+          Get-ChildItem source | Select-Object Name, Length
 
-      - name: Attach both files to the release
+      - name: Install dependencies
+        working-directory: source
+        run: npm ci
+
+      - name: Build the app
+        working-directory: source
+        run: npm run build
+
+      - name: Package the portable exe
+        working-directory: source
+        run: npx electron-builder --win portable --config.directories.output=build-release
+
+      - name: Attach the exe and source to the release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || 'v1.4.0' }}
         run: |
-          gh release upload "$TAG" "ValorFN-HUB-1.4.0.exe" "ValorFN-HUB-1.4.0-source.zip" --clobber
+          gh release upload $env:TAG "source/build-release/ValorFN-HUB-1.4.0.exe" "ValorFN-HUB-1.4.0-source.zip" --clobber --repo "${{ github.repository }}"
